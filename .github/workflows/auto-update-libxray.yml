@@ -19,7 +19,7 @@ name: Auto-update LibXray
 
 on:
   schedule:
-    - cron: "0 6 * * 1"          # every Monday 06:00 UTC
+    - cron: "37 3 * * 2"          # every Monday 06:00 UTC
   workflow_dispatch:
     inputs:
       xray_ref:
@@ -44,7 +44,7 @@ env:
 
 jobs:
   build-and-release:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - name: Checkout MXray
         uses: actions/checkout@v4
