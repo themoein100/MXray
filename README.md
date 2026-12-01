@@ -8,8 +8,10 @@ Bring your own config, `import MXray`, and connect. The hard parts — the packe
 bridge, the memory budget that keeps a Network Extension alive, geo-file installation and
 the app↔extension plumbing — are already solved inside.
 
+[![](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fthemoein100%2FMXray%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/themoein100/MXray)
+[![](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fthemoein100%2FMXray%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/themoein100/MXray)
 [![Swift](https://img.shields.io/badge/Swift-6.0-orange.svg)](https://swift.org)
-[![Platforms](https://img.shields.io/badge/Platforms-iOS%2015%2B%20%7C%20macOS%2012%2B-blue.svg)](https://developer.apple.com)
+[![Platforms](https://img.shields.io/badge/Platforms-iOS%2015%2B%20%7C%20macOS%2013%2B-blue.svg)](https://developer.apple.com)
 [![License](https://img.shields.io/badge/License-Apache%202.0-lightgrey.svg)](LICENSE)
 
 </div>
@@ -31,6 +33,31 @@ under load. MXray packages all of that into one dependency:
   are baked in.
 - **Nothing proprietary.** No analytics, no ad logic, no server lists, no time limits, no
   embedded credentials. Just the transport core.
+
+## MXray vs. Raw Upstream Xray-core
+
+iOS kills any `NEPacketTunnelProvider` that crosses its strict ~50 MB jetsam memory ceiling. Running unpatched upstream Xray-core on mobile frequently triggers memory spikes under concurrent UDP/XHTTP traffic or drops packets on Darwin TUN buffers.
+
+| Capability | Raw Upstream Xray-core | MXray (`.mobile` preset + patched fork) |
+|---|---|---|
+| **iOS NE Memory Budget** | Unbounded Go heap & large HTTP/2 windows | Tuned Go heap ceiling (`XrayTuningPreset.mobile`) + capped XHTTP receive windows |
+| **UDP DNS Sessions** | Long-lived sessions accumulate in memory | Short idle timeout for UDP DNS + flows released on stop |
+| **Darwin TUN Writes** | Drops packets on transient `ENOBUFS` | Automatic `ENOBUFS` retry + batched downlink `packetFlow.writePackets` |
+| **Transport Extras** | Upstream transports | Includes `warp-masque` outbound, `obfs4` TCP finalmask, legacy SS stream ciphers |
+| **Xcode Integration** | Manual `gomobile` build & C-bridging | Single SwiftPM package (`import MXray`) with weekly automated releases |
+
+## Transparent `Xray-core` Fork Patches
+
+Every `LibXray.xcframework` release is built transparently in GitHub Actions from [themoein100/Xray-core](https://github.com/themoein100/Xray-core) so you can audit every difference from upstream:
+
+- **Memory & iOS NE Stability:**
+  - [`fc9ea93`](https://github.com/themoein100/Xray-core/commit/fc9ea93) — `proxy/dns`: short idle timeout for UDP DNS sessions
+  - [`f5dbd59`](https://github.com/themoein100/Xray-core/commit/f5dbd59) — `splithttp`: cap HTTP/2 receive windows on the XHTTP client
+  - [`17ac300`](https://github.com/themoein100/Xray-core/commit/17ac300) — `proxy/tun`: retry Darwin TUN writes on `ENOBUFS`
+- **Additional Transports & Diagnostics:**
+  - [`14b828d`](https://github.com/themoein100/Xray-core/commit/14b828d) & [`548f004`](https://github.com/themoein100/Xray-core/commit/548f004) — `warpmasque`: Cloudflare WARP over MASQUE outbound + gateway scan
+  - [`37b3077`](https://github.com/themoein100/Xray-core/commit/37b3077) — `finalmask`: `obfs4` TCP mask support
+  - [`f153544`](https://github.com/themoein100/Xray-core/commit/f153544) — `shadowsocks`: legacy stream ciphers via `sing-shadowstream`
 
 ## Features
 
